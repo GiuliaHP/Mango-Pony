@@ -51,6 +51,16 @@ public class ColorWheel : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
         RefreshVisuals();
     }
 
+    public void SetColor(Color color)
+    {
+        Color.RGBToHSV(color, out float h, out float s, out float v);
+        if (s > 0.001f) hue = h;
+        saturation = s;
+        brightness = v;
+
+        RefreshVisuals();
+    }
+
     public void Bind(Transform container)
     {
         swatchContainer = container;

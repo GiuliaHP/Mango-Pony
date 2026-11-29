@@ -37,7 +37,7 @@ public class LegSelector : MonoBehaviour
     private int subIndex = 0;
     private PonyCustomizer customizer;
     [SerializeField, HideInInspector] private OptionButton linkedSwatch;
-    [SerializeField, HideInInspector] private ColorWheel linkedWheel;
+    [SerializeField, HideInInspector] private PaletteSelectorUI linkedPaletteSelector;
 
     private void Awake()
     {
@@ -61,10 +61,10 @@ public class LegSelector : MonoBehaviour
         SetMode(Mode.All);
     }
 
-    public void BindColor(OptionButton swatch, ColorWheel wheel)
+    public void BindColor(OptionButton swatch, PaletteSelectorUI paletteSelector)
     {
         linkedSwatch = swatch;
-        linkedWheel = wheel;
+        linkedPaletteSelector = paletteSelector;
     }
 
     public void SetMode(Mode newMode)
@@ -115,8 +115,8 @@ public class LegSelector : MonoBehaviour
 
         linkedSwatch.SetColorSilently(customizer.GetColor(zones[0], linkedSwatch.ColorProperty));
 
-        if (linkedWheel != null)
-            linkedWheel.SelectSwatch(linkedSwatch);
+        if (linkedPaletteSelector != null)
+            linkedPaletteSelector.SelectSwatch(linkedSwatch);
     }
 
     private void RefreshTints()

@@ -59,7 +59,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -74,7 +74,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 3
 --- !u!1 &5371252267985534794
 GameObject:
   m_ObjectHideFlags: 0
@@ -212,16 +212,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91668e9ab16f2b7429917f441f4891c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomizationButton
-  optionType: 0
-  focusZone: 0
-  slotType: 0
-  meshPrefab: {fileID: 0}
-  targetZone: 0
-  isLegsPattern: 0
-  patternTexture: {fileID: 0}
-  swatchPreviewImage: {fileID: 6369179866091576933}
-  shaderColorProperty: _BaseColor
+  kind: 0
+  cameraId: 
+  slot: 0
+  prefab: {fileID: 0}
+  hasLinkedShape: 0
+  linkedSlot: 0
+  linkedPrefab: {fileID: 0}
+  zone: 0
+  isLegs: 0
+  texture: {fileID: 0}
+  swatchImage: {fileID: 6369179866091576933}
+  colorProperty: _BaseColor
   defaultColor: {r: 1, g: 1, b: 1, a: 1}
+  paletteSelector: {fileID: 0}
 --- !u!114 &2370364570274065018
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,7 +239,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JuicyButton
   profile: {fileID: 11400000, guid: 77beba7af3c75d14f913965825c546b0, type: 2}
-  customColorTarget: {fileID: 7517138412323803229}
+  colorTarget: {fileID: 7517138412323803229}
 --- !u!114 &8996848225305061032
 MonoBehaviour:
   m_ObjectHideFlags: 0

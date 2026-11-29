@@ -42,8 +42,12 @@ public class CategoryMenu : MonoBehaviour
     [FormerlySerializedAs("meshPreviewButtonPrefab")] public GameObject shapeButtonPrefab;
     [FormerlySerializedAs("patternPreviewButtonPrefab")] public GameObject patternButtonPrefab;
     [FormerlySerializedAs("colorSwatchButtonPrefab")] public GameObject swatchPrefab;
+    [Tooltip("Prefab contenant PaletteSelectorUI (Dropdown + grille de pastilles + bouton '+')")]
+    public GameObject paletteSectionPrefab;
+    [Tooltip("Référence au panneau modal CustomPaletteEditorPanel dans la scène")]
+    public CustomPaletteEditorPanel customPaletteEditorPanel;
     [FormerlySerializedAs("colorWheelPrefab")] public GameObject wheelPrefab;
-
+    
     [Header("Panel Animation")]
     [SerializeField] private float openWidth = 305f;
     [SerializeField] private float closeDuration = 0.2f;

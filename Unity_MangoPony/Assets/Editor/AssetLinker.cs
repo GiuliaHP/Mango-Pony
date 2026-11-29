@@ -11,6 +11,7 @@ public static class AssetLinker
     private const string IconsPath = "Assets/Sprites/PreviewIcons.psd";
     private const string MasksFolder = "Assets/Textures/Masks";
     private const string DataFolder = "Assets/Scriptables";
+    private const string DefaultPaletteAssetName = "DefaultColorPalette";
 
     public static string Normalize(string text)
     {
@@ -30,13 +31,21 @@ public static class AssetLinker
     [MenuItem("Mango Pony/Link Prefabs, Icons & Textures")]
     public static int LinkAll()
     {
-        return LinkAll(true);
+        CategoryMenu menu = UnityEngine.Object.FindAnyObjectByType<CategoryMenu>(FindObjectsInactive.Include);
+        return LinkAll(true, menu);
     }
 
-    public static int LinkAll(bool log)
+    public static int LinkAll(bool log, CategoryMenu menu = null)
     {
+        if (menu == null)
+            menu = UnityEngine.Object.FindAnyObjectByType<CategoryMenu>(FindObjectsInactive.Include);
+
         List<GameObject> prefabs = LoadAssets<GameObject>("t:Prefab", PrefabsFolder);
         List<Texture2D> masks = LoadAssets<Texture2D>("t:Texture2D", MasksFolder);
+
+        ColorPaletteData defaultPalette = FindDefaultPalette();
+        GameObject universalSwatchPrefab = menu != null ? menu.swatchPrefab : FindUniversalPrefab("Swatch", "Button_Color", "ColorSwatch");
+        GameObject universalWheelPrefab = menu != null ? menu.wheelPrefab : FindUniversalPrefab("ColorWheel", "ColorPicker");
 
         Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(IconsPath))
@@ -81,6 +90,18 @@ public static class AssetLinker
                     }
 
                     LinkPatterns(element.FindPropertyRelative(nameof(CategoryData.Element.patterns)), masks, sprites, data.name, title, log, ref isDirty, ref linkedCount);
+
+                    LinkColors(
+                        element.FindPropertyRelative(nameof(CategoryData.Element.colors)),
+                        defaultPalette,
+                        universalSwatchPrefab,
+                        universalWheelPrefab,
+                        data.name,
+                        title,
+                        log,
+                        ref isDirty,
+                        ref linkedCount
+                    );
                 }
             }
 
@@ -98,6 +119,86 @@ public static class AssetLinker
             Debug.Log($"<color=#33ccff><b>[AssetLinker] Done.</b></color> {linkedCount} references assigned.");
 
         return linkedCount;
+    }
+
+    private static void LinkColors(
+        SerializedProperty colors,
+        ColorPaletteData defaultPalette,
+        GameObject universalSwatchPrefab,
+        GameObject universalWheelPrefab,
+        string dataName,
+        string elementTitle,
+        bool log,
+        ref bool isDirty,
+        ref int linkedCount)
+    {
+        if (colors == null) return;
+
+        bool enabled = colors.FindPropertyRelative(nameof(CategoryData.ColorSettings.enabled)).boolValue;
+        if (!enabled) return;
+
+        SerializedProperty paletteProp = colors.FindPropertyRelative(nameof(CategoryData.ColorSettings.defaultPalette));
+        if (paletteProp != null && paletteProp.objectReferenceValue == null && defaultPalette != null)
+        {
+            paletteProp.objectReferenceValue = defaultPalette;
+            isDirty = true;
+            linkedCount++;
+            if (log)
+                Debug.Log($"<color=#ff99cc>[AssetLinker] Palette:</color> {dataName} > {elementTitle} => <b>{defaultPalette.name}</b>");
+        }
+
+        SerializedProperty swatchProp = colors.FindPropertyRelative(nameof(CategoryData.ColorSettings.swatchPrefab));
+        if (swatchProp != null && universalSwatchPrefab != null && swatchProp.objectReferenceValue != universalSwatchPrefab)
+        {
+            swatchProp.objectReferenceValue = universalSwatchPrefab;
+            isDirty = true;
+            linkedCount++;
+            if (log)
+                Debug.Log($"<color=#ff99cc>[AssetLinker] Swatch Prefab:</color> {dataName} > {elementTitle} => <b>{universalSwatchPrefab.name}</b>");
+        }
+
+        SerializedProperty wheelProp = colors.FindPropertyRelative(nameof(CategoryData.ColorSettings.wheelPrefab));
+        if (wheelProp != null && universalWheelPrefab != null && wheelProp.objectReferenceValue != universalWheelPrefab)
+        {
+            wheelProp.objectReferenceValue = universalWheelPrefab;
+            isDirty = true;
+            linkedCount++;
+            if (log)
+                Debug.Log($"<color=#ff99cc>[AssetLinker] Wheel Prefab:</color> {dataName} > {elementTitle} => <b>{universalWheelPrefab.name}</b>");
+        }
+    }
+
+    private static ColorPaletteData FindDefaultPalette()
+    {
+        foreach (string guid in AssetDatabase.FindAssets($"t:{nameof(ColorPaletteData)}"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (System.IO.Path.GetFileNameWithoutExtension(path).Equals(DefaultPaletteAssetName, StringComparison.OrdinalIgnoreCase))
+                return AssetDatabase.LoadAssetAtPath<ColorPaletteData>(path);
+        }
+
+        // Fallback : prend la première ColorPaletteData trouvée si aucune ne s'appelle exactement "DefaultColorPalette"
+        foreach (string guid in AssetDatabase.FindAssets($"t:{nameof(ColorPaletteData)}"))
+        {
+            var palette = AssetDatabase.LoadAssetAtPath<ColorPaletteData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (palette != null) return palette;
+        }
+
+        return null;
+    }
+
+    private static GameObject FindUniversalPrefab(params string[] candidateNames)
+    {
+        foreach (string name in candidateNames)
+        {
+            foreach (string guid in AssetDatabase.FindAssets($"{name} t:Prefab"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(path).Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            }
+        }
+        return null;
     }
 
     private static List<T> LoadAssets<T>(string filter, string folder) where T : UnityEngine.Object

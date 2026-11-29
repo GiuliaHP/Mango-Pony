@@ -18,13 +18,13 @@ public class CategoryMenuEditor : Editor
         EditorGUILayout.Space(15);
         GUI.backgroundColor = new Color(0.35f, 0.7f, 1f);
         if (GUILayout.Button("1. Link Prefabs, Icons & Textures (by name)", GUILayout.Height(32)))
-            AssetLinker.LinkAll();
+            AssetLinker.LinkAll(true, menu);
 
         EditorGUILayout.Space(5);
         GUI.backgroundColor = new Color(0.4f, 0.85f, 0.55f);
         if (GUILayout.Button("2. Generate UI (outside Play Mode)", GUILayout.Height(40)))
         {
-            AssetLinker.LinkAll(false);
+            AssetLinker.LinkAll(false, menu);
             Generate(menu);
         }
 
@@ -209,7 +209,6 @@ public class CategoryMenuEditor : Editor
         if (colorRow != null) DestroyChildren(swatchParent);
 
         GameObject swatchPrefab = colors.swatchPrefab != null ? colors.swatchPrefab : menu.swatchPrefab;
-        GameObject wheelPrefab = colors.wheelPrefab != null ? colors.wheelPrefab : menu.wheelPrefab;
 
         OptionButton firstSwatch = null;
         var swatches = new List<OptionButton>();
@@ -220,22 +219,22 @@ public class CategoryMenuEditor : Editor
             if (firstSwatch == null) firstSwatch = swatch;
         }
 
-        ColorWheel wheel = null;
-        if (wheelPrefab != null)
+        PaletteSelectorUI paletteSelector = null;
+        if (menu.paletteSectionPrefab != null)
         {
-            GameObject wheelObject = Spawn(wheelPrefab, content, $"ColorWheel_{element.title}");
-            if (wheelObject != null) wheel = wheelObject.GetComponent<ColorWheel>();
+            GameObject paletteObject = Spawn(menu.paletteSectionPrefab, content, $"PaletteSection_{element.title}");
+            if (paletteObject != null) paletteSelector = paletteObject.GetComponent<PaletteSelectorUI>();
         }
 
-        if (wheel != null)
+        if (paletteSelector != null)
         {
-            wheel.Bind(swatchParent);
-            EditorUtility.SetDirty(wheel);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(wheel);
+            paletteSelector.Bind(swatchParent, colors.defaultPalette);
+            EditorUtility.SetDirty(paletteSelector);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(paletteSelector);
 
             foreach (var swatch in swatches)
             {
-                swatch.SetWheel(wheel);
+                swatch.SetPaletteSelector(paletteSelector);
                 EditorUtility.SetDirty(swatch);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(swatch);
             }
@@ -243,7 +242,7 @@ public class CategoryMenuEditor : Editor
 
         if (legSelector != null && firstSwatch != null)
         {
-            legSelector.BindColor(firstSwatch, wheel);
+            legSelector.BindColor(firstSwatch, paletteSelector);
             EditorUtility.SetDirty(legSelector);
             PrefabUtility.RecordPrefabInstancePropertyModifications(legSelector);
         }

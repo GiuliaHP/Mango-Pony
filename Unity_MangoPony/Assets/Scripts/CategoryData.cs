@@ -78,8 +78,10 @@ public class CategoryData : ScriptableObject
     public class ColorSettings
     {
         [FormerlySerializedAs("hasColors")] public bool enabled = true;
-        [FormerlySerializedAs("colorButtonPrefab")] public GameObject swatchPrefab;
-        [FormerlySerializedAs("colorPickerPrefab")] public GameObject wheelPrefab;
+        [Tooltip("Palette de couleurs proposée par défaut pour cet élément (remplie avec DefaultColorPalette si vide)")]
+        public ColorPaletteData defaultPalette;
+        [ReadOnly, FormerlySerializedAs("colorButtonPrefab")] public GameObject swatchPrefab;
+        [ReadOnly, FormerlySerializedAs("colorPickerPrefab")] public GameObject wheelPrefab;
         [FormerlySerializedAs("colorChannels")] public List<ColorChannel> channels = new List<ColorChannel>();
     }
 

@@ -29,7 +29,7 @@ public class OptionButton : MonoBehaviour
     [FormerlySerializedAs("swatchPreviewImage")] [SerializeField] private Image swatchImage;
     [FormerlySerializedAs("shaderColorProperty")] [SerializeField, HideInInspector] private string colorProperty = "_BaseColor";
     [SerializeField, HideInInspector] private Color defaultColor = Color.white;
-    [SerializeField, HideInInspector] private ColorWheel wheel;
+    [SerializeField, HideInInspector] private PaletteSelectorUI paletteSelector;
 
     private Color currentColor;
     private Button button;
@@ -49,9 +49,7 @@ public class OptionButton : MonoBehaviour
 
         if (kind == OptionKind.Swatch)
         {
-            if (swatchImage == null)
-                swatchImage = GetComponent<Image>();
-
+            ResolveSwatchImage();
             currentColor = defaultColor;
             RefreshSwatch();
         }
@@ -67,7 +65,39 @@ public class OptionButton : MonoBehaviour
     private void Start()
     {
         if (kind == OptionKind.Swatch)
+        {
+            RefreshSwatch();
             ApplyColorToPony();
+        }
+    }
+
+    private void ResolveSwatchImage()
+    {
+        if (swatchImage != null) return;
+
+        // Cherche d'abord un enfant nommé "Color" ou "Preview"
+        foreach (Image img in GetComponentsInChildren<Image>(true))
+        {
+            if (img.gameObject != gameObject &&
+                (img.gameObject.name.Equals("Color", System.StringComparison.OrdinalIgnoreCase) ||
+                 img.gameObject.name.Equals("Preview", System.StringComparison.OrdinalIgnoreCase)))
+            {
+                swatchImage = img;
+                return;
+            }
+        }
+
+        // Sinon prend la première Image enfant distincte de l'arrière-plan du bouton
+        foreach (Image img in GetComponentsInChildren<Image>(true))
+        {
+            if (img.gameObject != gameObject && !img.gameObject.name.Equals("Outline", System.StringComparison.OrdinalIgnoreCase))
+            {
+                swatchImage = img;
+                return;
+            }
+        }
+
+        swatchImage = GetComponent<Image>();
     }
 
     private void OnEnable()
@@ -106,8 +136,8 @@ public class OptionButton : MonoBehaviour
                 break;
 
             case OptionKind.Swatch:
-                if (wheel != null)
-                    wheel.SelectSwatch(this);
+                if (paletteSelector != null)
+                    paletteSelector.SelectSwatch(this);
                 break;
         }
 
@@ -150,9 +180,9 @@ public class OptionButton : MonoBehaviour
             customizer.SetColor(zone, currentColor, colorProperty);
     }
 
-    public void SetWheel(ColorWheel colorWheel)
+    public void SetPaletteSelector(PaletteSelectorUI selector)
     {
-        wheel = colorWheel;
+        paletteSelector = selector;
     }
 
     #endregion
