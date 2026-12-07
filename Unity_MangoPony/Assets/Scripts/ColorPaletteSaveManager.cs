@@ -132,12 +132,13 @@ public class ColorPaletteSaveManager : MonoBehaviour
         SavePalettes();
     }
 
-    public void UpdateColorInPalette(string id, int colorIndex, Color color)
+    public void UpdateColorInPalette(string id, int colorIndex, Color color, bool save = true)
     {
         var p = GetPaletteById(id);
         if (p == null || colorIndex < 0 || colorIndex >= p.hexColors.Count) return;
         p.hexColors[colorIndex] = "#" + ColorUtility.ToHtmlStringRGBA(color);
-        SavePalettes();
+        if (save)
+            SavePalettes();
     }
 
     public void RemoveColorFromPalette(string id, int colorIndex)

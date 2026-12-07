@@ -25,12 +25,19 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     [SerializeField] private Button closeButton;
 
     private PaletteSelectorUI callerSelector;
+    private CategoryMenu ownerMenu;
     private string activePaletteId;
     private int selectedColorIndex = -1;
     private Color pickedColor = Color.white;
+    private bool hasPendingSave;
+    private RectTransform selfRect;
+    private readonly List<Image> slotPreviewImages = new List<Image>();
+    private readonly List<Image> slotBackgroundImages = new List<Image>();
+    private readonly List<Color> slotDefaultBackgroundColors = new List<Color>();
 
     private void Awake()
     {
+        selfRect = GetComponent<RectTransform>();
         ColorPaletteSaveManager.EnsureExists();
     }
 
@@ -86,10 +93,13 @@ public class CustomPaletteEditorPanel : MonoBehaviour
 
         if (closeButton != null)
             closeButton.onClick.RemoveListener(Close);
+
+        FlushPendingSave();
     }
 
-    public void Open(PaletteSelectorUI caller, Color initialColor)
+    public Vector2 PrepareForOpen(CategoryMenu menu, PaletteSelectorUI caller, Color initialColor)
     {
+        ownerMenu = menu;
         callerSelector = caller;
         pickedColor = initialColor;
         selectedColorIndex = -1;
@@ -113,13 +123,60 @@ public class CustomPaletteEditorPanel : MonoBehaviour
             currentColorPreview.color = pickedColor;
 
         RefreshUI();
+        return MeasureSize();
+    }
+
+    public void Open(PaletteSelectorUI caller, Color initialColor)
+    {
+        if (ownerMenu == null)
+            ownerMenu = GetComponentInParent<CategoryMenu>(true) ?? FindAnyObjectByType<CategoryMenu>(FindObjectsInactive.Include);
+
+        if (ownerMenu != null && ownerMenu.CustomPaletteEditorPanel == this)
+        {
+            ownerMenu.OpenPaletteEditor(caller, initialColor);
+            return;
+        }
+
+        PrepareForOpen(null, caller, initialColor);
     }
 
     public void Close()
     {
+        FlushPendingSave();
+
+        if (ownerMenu != null && ownerMenu.CustomPaletteEditorPanel == this)
+        {
+            ownerMenu.ClosePaletteEditor();
+            return;
+        }
+
         gameObject.SetActive(false);
+        NotifyClosed();
+    }
+
+    public void NotifyClosed()
+    {
         if (callerSelector != null)
             callerSelector.RefreshDropdownAndGrid();
+    }
+
+    public Vector2 MeasureSize()
+    {
+        if (selfRect == null)
+            selfRect = GetComponent<RectTransform>();
+        if (selfRect == null) return Vector2.zero;
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(selfRect);
+        return new Vector2(selfRect.rect.width, selfRect.rect.height);
+    }
+
+    public void FlushPendingSave()
+    {
+        if (!hasPendingSave) return;
+        hasPendingSave = false;
+        if (ColorPaletteSaveManager.Instance != null)
+            ColorPaletteSaveManager.Instance.SavePalettes();
     }
 
     private void OnWheelColorChanged(Color color)
@@ -128,15 +185,22 @@ public class CustomPaletteEditorPanel : MonoBehaviour
         if (currentColorPreview != null)
             currentColorPreview.color = color;
 
+        if (callerSelector != null)
+            callerSelector.ApplyColorFromEditor(color);
+
         if (!string.IsNullOrEmpty(activePaletteId) && selectedColorIndex >= 0)
         {
-            ColorPaletteSaveManager.Instance.UpdateColorInPalette(activePaletteId, selectedColorIndex, color);
-            RefreshColorsGrid();
+            ColorPaletteSaveManager.Instance.UpdateColorInPalette(activePaletteId, selectedColorIndex, color, save: false);
+            hasPendingSave = true;
+
+            if (selectedColorIndex < slotPreviewImages.Count && slotPreviewImages[selectedColorIndex] != null)
+                slotPreviewImages[selectedColorIndex].color = color;
         }
     }
 
     private void OnPaletteDropdownChanged(int index)
     {
+        FlushPendingSave();
         var list = ColorPaletteSaveManager.Instance.CustomPalettes;
         if (index < 0 || index >= list.Count) return;
 
@@ -148,12 +212,14 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     private void OnNameEndEdit(string newName)
     {
         if (string.IsNullOrEmpty(activePaletteId)) return;
+        FlushPendingSave();
         ColorPaletteSaveManager.Instance.RenamePalette(activePaletteId, newName);
         RefreshDropdown();
     }
 
     private void OnNewPaletteClicked()
     {
+        FlushPendingSave();
         var created = ColorPaletteSaveManager.Instance.CreatePalette($"Custom {ColorPaletteSaveManager.Instance.CustomPalettes.Count + 1}");
         activePaletteId = created.id;
         selectedColorIndex = -1;
@@ -163,6 +229,7 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     private void OnDeletePaletteClicked()
     {
         if (string.IsNullOrEmpty(activePaletteId)) return;
+        hasPendingSave = false;
         ColorPaletteSaveManager.Instance.DeletePalette(activePaletteId);
 
         var list = ColorPaletteSaveManager.Instance.CustomPalettes;
@@ -173,6 +240,7 @@ public class CustomPaletteEditorPanel : MonoBehaviour
 
     private void OnAddColorClicked()
     {
+        FlushPendingSave();
         var manager = ColorPaletteSaveManager.Instance;
         if (string.IsNullOrEmpty(activePaletteId))
         {
@@ -190,6 +258,7 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     {
         if (string.IsNullOrEmpty(activePaletteId) || selectedColorIndex < 0) return;
 
+        hasPendingSave = false;
         ColorPaletteSaveManager.Instance.RemoveColorFromPalette(activePaletteId, selectedColorIndex);
         selectedColorIndex = -1;
         RefreshColorsGrid();
@@ -232,6 +301,10 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     {
         if (paletteColorsGrid == null || colorSlotButtonPrefab == null) return;
 
+        slotPreviewImages.Clear();
+        slotBackgroundImages.Clear();
+        slotDefaultBackgroundColors.Clear();
+
         for (int i = paletteColorsGrid.childCount - 1; i >= 0; i--)
             Destroy(paletteColorsGrid.GetChild(i).gameObject);
 
@@ -244,17 +317,50 @@ public class CustomPaletteEditorPanel : MonoBehaviour
             int index = i;
             Color col = colors[i];
             Button slotBtn = Instantiate(colorSlotButtonPrefab, paletteColorsGrid);
+            slotBtn.gameObject.SetActive(true);
+            if (slotBtn.TryGetComponent<OptionButton>(out var strayOption))
+                Destroy(strayOption);
 
-            Image img = slotBtn.GetComponentInChildren<Image>();
-            if (img != null) img.color = col;
+            Image previewImg = PaletteSelectorUI.FindSwatchGraphic(slotBtn);
+            if (previewImg != null) previewImg.color = col;
+            slotPreviewImages.Add(previewImg);
+
+            Image bgImg = slotBtn.GetComponent<Image>();
+            slotBackgroundImages.Add(bgImg);
+            slotDefaultBackgroundColors.Add(bgImg != null ? bgImg.color : Color.clear);
 
             slotBtn.onClick.AddListener(() =>
             {
+                FlushPendingSave();
                 selectedColorIndex = index;
-                pickedColor = col;
-                if (colorWheel != null) colorWheel.SetColor(col);
-                if (currentColorPreview != null) currentColorPreview.color = col;
+                RefreshSlotHighlights();
+
+                var currentPalette = ColorPaletteSaveManager.Instance.GetPaletteById(activePaletteId);
+                List<Color> latestColors = currentPalette != null ? currentPalette.GetUnityColors() : colors;
+                Color currentCol = index < latestColors.Count ? latestColors[index] : col;
+
+                pickedColor = currentCol;
+                if (colorWheel != null) colorWheel.SetColor(currentCol);
+                if (currentColorPreview != null) currentColorPreview.color = currentCol;
+                if (callerSelector != null) callerSelector.ApplyColorFromEditor(currentCol);
             });
+        }
+
+        RefreshSlotHighlights();
+        if (ownerMenu != null)
+            ownerMenu.SyncPaletteEditorSize();
+    }
+
+    private void RefreshSlotHighlights()
+    {
+        for (int i = 0; i < slotBackgroundImages.Count; i++)
+        {
+            Image bg = slotBackgroundImages[i];
+            if (bg == null) continue;
+
+            bg.color = (i == selectedColorIndex)
+                ? new Color(1f, 0.82f, 0.32f, 0.65f)
+                : slotDefaultBackgroundColors[i];
         }
     }
 }

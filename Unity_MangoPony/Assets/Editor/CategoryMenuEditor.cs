@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public class CategoryMenuEditor : Editor
 {
     private const string PanelsProperty = "panels";
+    private const string PaletteEditorProperty = "customPaletteEditorPanel";
     private const string SwatchImageProperty = "swatchImage";
 
     public override void OnInspectorGUI()
@@ -39,12 +40,20 @@ public class CategoryMenuEditor : Editor
     {
         if (menu.tabsContainer != null) DestroyChildren(menu.tabsContainer);
         if (menu.panelsContainer != null) DestroyChildren(menu.panelsContainer);
+        if (menu.paletteEditorContainer != null) DestroyChildren(menu.paletteEditorContainer);
 
         SerializedObject menuObject = new SerializedObject(menu);
         SerializedProperty panels = menuObject.FindProperty(PanelsProperty);
         if (panels != null)
         {
             panels.ClearArray();
+            menuObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        SerializedProperty editorProp = menuObject.FindProperty(PaletteEditorProperty);
+        if (editorProp != null)
+        {
+            editorProp.objectReferenceValue = null;
             menuObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -112,6 +121,8 @@ public class CategoryMenuEditor : Editor
                 BuildElement(menu, content, element);
         }
 
+        CustomPaletteEditorPanel generatedEditor = BuildPaletteEditor(menu);
+
         SerializedObject menuObject = new SerializedObject(menu);
         SerializedProperty panels = menuObject.FindProperty(PanelsProperty);
         if (panels != null)
@@ -122,6 +133,13 @@ public class CategoryMenuEditor : Editor
                 panels.InsertArrayElementAtIndex(i);
                 panels.GetArrayElementAtIndex(i).objectReferenceValue = createdPanels[i];
             }
+            menuObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        SerializedProperty editorProp = menuObject.FindProperty(PaletteEditorProperty);
+        if (editorProp != null)
+        {
+            editorProp.objectReferenceValue = generatedEditor;
             menuObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -140,6 +158,14 @@ public class CategoryMenuEditor : Editor
         {
             for (int i = 0; i < createdPanels.Count; i++)
                 createdPanels[i].SetActive(i == 0);
+
+            if (menu.paletteEditorContainer != null && generatedEditor != null)
+            {
+                Vector2 size = menu.paletteEditorContainer.sizeDelta;
+                size.y = 0f;
+                menu.paletteEditorContainer.sizeDelta = size;
+                menu.paletteEditorContainer.gameObject.SetActive(false);
+            }
         }
 
         Undo.CollapseUndoOperations(undoGroup);
@@ -148,6 +174,38 @@ public class CategoryMenuEditor : Editor
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(menu.gameObject.scene);
 
         Debug.Log($"[CategoryMenu] UI generated ({createdPanels.Count} categories).");
+    }
+
+    private CustomPaletteEditorPanel BuildPaletteEditor(CategoryMenu menu)
+    {
+        if (menu.paletteEditorPrefab == null || menu.paletteEditorContainer == null)
+            return null;
+
+        menu.paletteEditorContainer.gameObject.SetActive(true);
+        if (menu.paletteEditorContainer.GetComponent<RectMask2D>() == null)
+            Undo.AddComponent<RectMask2D>(menu.paletteEditorContainer.gameObject);
+
+        GameObject editorObject = Spawn(menu.paletteEditorPrefab, menu.paletteEditorContainer, "CustomPaletteEditor");
+        if (editorObject == null) return null;
+
+        if (editorObject.TryGetComponent<RectTransform>(out var editorRect))
+        {
+            Undo.RecordObject(editorRect, "Align CustomPaletteEditor");
+            editorRect.anchorMin = new Vector2(0.5f, 0f);
+            editorRect.anchorMax = new Vector2(0.5f, 0f);
+            editorRect.pivot = new Vector2(0.5f, 0f);
+            editorRect.anchoredPosition = Vector2.zero;
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(editorRect);
+
+            Undo.RecordObject(menu.paletteEditorContainer, "Size PaletteEditor Container");
+            menu.paletteEditorContainer.sizeDelta = new Vector2(editorRect.rect.width, editorRect.rect.height);
+
+            EditorUtility.SetDirty(editorRect);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(editorRect);
+        }
+
+        return editorObject.GetComponent<CustomPaletteEditorPanel>();
     }
 
     private static void WarnIfUnknown(HashSet<string> validIds, string id, string context)

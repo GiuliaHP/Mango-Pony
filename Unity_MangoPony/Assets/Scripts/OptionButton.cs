@@ -32,6 +32,8 @@ public class OptionButton : MonoBehaviour
     [SerializeField, HideInInspector] private PaletteSelectorUI paletteSelector;
 
     private Color currentColor;
+    private Color defaultBackgroundColor;
+    private Image backgroundImage;
     private Button button;
     private PonyCustomizer customizer;
     private CameraRig cameraRig;
@@ -44,6 +46,9 @@ public class OptionButton : MonoBehaviour
     private void Awake()
     {
         button = GetComponent<Button>();
+        backgroundImage = GetComponent<Image>();
+        if (backgroundImage != null)
+            defaultBackgroundColor = backgroundImage.color;
         customizer = FindAnyObjectByType<PonyCustomizer>();
         cameraRig = FindAnyObjectByType<CameraRig>();
 
@@ -66,6 +71,19 @@ public class OptionButton : MonoBehaviour
     {
         if (kind == OptionKind.Swatch)
         {
+            if (customizer != null)
+            {
+                PonyCustomizer.Zone targetZone = (isLegs && legSelector != null)
+                    ? legSelector.GetActiveZones()[0]
+                    : zone;
+                if (customizer.TryGetColor(targetZone, colorProperty, out Color existing))
+                {
+                    currentColor = existing;
+                    RefreshSwatch();
+                    return;
+                }
+            }
+
             RefreshSwatch();
             ApplyColorToPony();
         }
@@ -183,6 +201,17 @@ public class OptionButton : MonoBehaviour
     public void SetPaletteSelector(PaletteSelectorUI selector)
     {
         paletteSelector = selector;
+    }
+
+    public void SetSwatchSelected(bool selected)
+    {
+        if (backgroundImage == null)
+            backgroundImage = GetComponent<Image>();
+        if (backgroundImage == null) return;
+
+        backgroundImage.color = selected
+            ? new Color(1f, 0.82f, 0.32f, 0.65f)
+            : defaultBackgroundColor;
     }
 
     #endregion

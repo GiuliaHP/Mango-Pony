@@ -91,8 +91,138 @@ public class PonyCustomizer : MonoBehaviour
 
     private void Awake()
     {
+        if (zoneBindings == null || zoneBindings.Count == 0)
+            PopulateDefaultZoneBindings();
+
         RegisterInitialObjects();
         BuildBoneMap();
+    }
+
+    [ContextMenu("Populate ProtoToon Zone Bindings")]
+    public void PopulateDefaultZoneBindings()
+    {
+        zoneBindings = new List<ZoneBinding>
+        {
+            new ZoneBinding
+            {
+                zone = Zone.BodyPattern,
+                slots = new List<Slot> { Slot.Body, Slot.Head },
+                materialIndex = 0,
+                textureProperty = "_BodyPatternTex",
+                intensityProperty = "_BodyPatternIntensity",
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_BodyPatternColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.CoatNuance,
+                slots = new List<Slot> { Slot.Body, Slot.Head },
+                materialIndex = 0,
+                textureProperty = "_CoatNuanceTex",
+                intensityProperty = "_CoatNuanceIntensity",
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_NuanceColor", to = "_CoatNuanceColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.FaceMark,
+                slots = new List<Slot> { Slot.Head },
+                materialIndex = 0,
+                textureProperty = "_FaceMarkTex",
+                intensityProperty = "_FaceMarkIntensity",
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_FaceMarkColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.FrontLeftLeg,
+                slots = new List<Slot> { Slot.Body },
+                materialIndex = 0,
+                textureProperty = "_LegMarkFLTex",
+                intensityProperty = "_LegMarkIntensity",
+                colorRemaps = new List<ColorRemap>()
+            },
+            new ZoneBinding
+            {
+                zone = Zone.FrontRightLeg,
+                slots = new List<Slot> { Slot.Body },
+                materialIndex = 0,
+                textureProperty = "_LegMarkFRTex",
+                intensityProperty = "_LegMarkIntensity",
+                colorRemaps = new List<ColorRemap>()
+            },
+            new ZoneBinding
+            {
+                zone = Zone.BackLeftLeg,
+                slots = new List<Slot> { Slot.Body },
+                materialIndex = 0,
+                textureProperty = "_LegMarkBLTex",
+                intensityProperty = "_LegMarkIntensity",
+                colorRemaps = new List<ColorRemap>()
+            },
+            new ZoneBinding
+            {
+                zone = Zone.BackRightLeg,
+                slots = new List<Slot> { Slot.Body },
+                materialIndex = 0,
+                textureProperty = "_LegMarkBRTex",
+                intensityProperty = "_LegMarkIntensity",
+                colorRemaps = new List<ColorRemap>()
+            },
+            new ZoneBinding
+            {
+                zone = Zone.Mane,
+                slots = new List<Slot> { Slot.Mane, Slot.Forelock },
+                materialIndex = 0,
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_RimColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.Tail,
+                slots = new List<Slot> { Slot.Tail },
+                materialIndex = 0,
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_RimColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.Horn,
+                slots = new List<Slot> { Slot.Horn },
+                materialIndex = 0,
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_RimColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.Wings,
+                slots = new List<Slot> { Slot.Wings },
+                materialIndex = 0,
+                colorRemaps = new List<ColorRemap>
+                {
+                    new ColorRemap { from = "_PatternColor", to = "_RimColor" }
+                }
+            },
+            new ZoneBinding
+            {
+                zone = Zone.Hooves,
+                slots = new List<Slot> { Slot.Hooves },
+                materialIndex = 0,
+                colorRemaps = new List<ColorRemap>()
+            }
+        };
     }
 
     private void Start()
@@ -194,6 +324,8 @@ public class PonyCustomizer : MonoBehaviour
 
     private void ReapplyZones(Slot slot)
     {
+        bool anyLegPattern = HasAnyLegPattern();
+
         foreach (var binding in zoneBindings)
         {
             if (binding.slots == null || !binding.slots.Contains(slot)) continue;
@@ -201,7 +333,14 @@ public class PonyCustomizer : MonoBehaviour
             List<Material> materials = GetMaterials(binding);
             if (materials.Count == 0) continue;
 
-            if (zonePatterns.TryGetValue(binding.zone, out Texture texture))
+            if (IsLegZone(binding.zone))
+            {
+                SetFloat(materials, UseIndividualLegsId, 1f);
+                zonePatterns.TryGetValue(binding.zone, out Texture legTex);
+                SetTexture(materials, GetTextureId(binding), legTex);
+                SetFloat(materials, GetIntensityId(binding), anyLegPattern ? 1f : 0f);
+            }
+            else if (zonePatterns.TryGetValue(binding.zone, out Texture texture))
             {
                 SetTexture(materials, GetTextureId(binding), texture);
                 SetFloat(materials, GetIntensityId(binding), texture != null ? 1f : 0f);
@@ -254,8 +393,11 @@ public class PonyCustomizer : MonoBehaviour
 
     #region Patterns & Colors
 
+    private static readonly int UseIndividualLegsId = Shader.PropertyToID("_UseIndividualLegs");
+
     public void SetPattern(Zone zone, Texture texture)
     {
+        bool hadOtherLegPattern = IsLegZone(zone) && HasAnyLegPattern(excluding: zone);
         zonePatterns[zone] = texture;
 
         if (!TryGetBinding(zone, out ZoneBinding binding)) return;
@@ -265,6 +407,18 @@ public class PonyCustomizer : MonoBehaviour
 
         int textureId = GetTextureId(binding);
         int intensityId = GetIntensityId(binding);
+
+        if (IsLegZone(zone))
+        {
+            SetFloat(materials, UseIndividualLegsId, 1f);
+            if (hadOtherLegPattern)
+            {
+                // Keep shared _LegMarkIntensity at 1 so other legs remain visible.
+                SetTexture(materials, textureId, texture);
+                SetFloat(materials, intensityId, 1f);
+                return;
+            }
+        }
 
         if (patternFades.TryGetValue(zone, out Sequence running) && running != null && running.IsActive())
             running.Kill();
@@ -286,6 +440,20 @@ public class PonyCustomizer : MonoBehaviour
         }
 
         patternFades[zone] = fade;
+    }
+
+    private static bool IsLegZone(Zone zone)
+        => zone == Zone.FrontLeftLeg || zone == Zone.FrontRightLeg || zone == Zone.BackLeftLeg || zone == Zone.BackRightLeg;
+
+    private bool HasAnyLegPattern(Zone? excluding = null)
+    {
+        foreach (Zone legZone in LegZones)
+        {
+            if (excluding.HasValue && legZone == excluding.Value) continue;
+            if (zonePatterns.TryGetValue(legZone, out Texture tex) && tex != null)
+                return true;
+        }
+        return false;
     }
 
     public void SetPattern(IEnumerable<Zone> zones, Texture texture)
@@ -343,6 +511,9 @@ public class PonyCustomizer : MonoBehaviour
 
     public Color GetColor(Zone zone, string property = "_BaseColor")
         => zoneColors.TryGetValue((zone, property), out var color) ? color : Color.white;
+
+    public bool TryGetColor(Zone zone, string property, out Color color)
+        => zoneColors.TryGetValue((zone, property), out color);
 
     private List<Material> GetMaterials(ZoneBinding binding)
     {

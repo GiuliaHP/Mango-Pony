@@ -26,6 +26,8 @@ public class CategoryMenu : MonoBehaviour
     [FormerlySerializedAs("categoryContainer")] [SerializeField] private RectTransform container;
     [Tooltip("Scroll rect that scrolls the active panel")]
     [FormerlySerializedAs("categoryScrollRect")] [SerializeField] private ScrollRect scrollRect;
+    [Tooltip("Bottom-anchored masked container where the palette editor spawns and opens from bottom")]
+    public RectTransform paletteEditorContainer;
 
     [Header("Layout Prefabs")]
     [FormerlySerializedAs("tabButtonPrefab")] public GameObject tabPrefab;
@@ -44,8 +46,10 @@ public class CategoryMenu : MonoBehaviour
     [FormerlySerializedAs("colorSwatchButtonPrefab")] public GameObject swatchPrefab;
     [Tooltip("Prefab contenant PaletteSelectorUI (Dropdown + grille de pastilles + bouton '+')")]
     public GameObject paletteSectionPrefab;
-    [Tooltip("Référence au panneau modal CustomPaletteEditorPanel dans la scène")]
-    public CustomPaletteEditorPanel customPaletteEditorPanel;
+    [Tooltip("Prefab du panneau CustomPaletteEditor généré dans paletteEditorContainer")]
+    public GameObject paletteEditorPrefab;
+    [SerializeField, HideInInspector] private CustomPaletteEditorPanel customPaletteEditorPanel;
+    public CustomPaletteEditorPanel CustomPaletteEditorPanel => customPaletteEditorPanel;
     [FormerlySerializedAs("colorWheelPrefab")] public GameObject wheelPrefab;
     
     [Header("Panel Animation")]
@@ -71,10 +75,15 @@ public class CategoryMenu : MonoBehaviour
 
     private int activeIndex = -1;
     private Sequence transition;
+    private Tween paletteEditorTransition;
+    private bool isPaletteEditorOpen;
+    private bool isPaletteEditorClosing;
     private List<TabButton> tabs = new List<TabButton>();
 
     private void Start()
     {
+        ClosePaletteEditorImmediate();
+
         if (panels.Count == 0) return;
 
         ShowPanel(0);
@@ -106,6 +115,9 @@ public class CategoryMenu : MonoBehaviour
     {
         if (index == activeIndex || index < 0 || index >= panels.Count)
             return;
+
+        if (isPaletteEditorOpen)
+            ClosePaletteEditor();
 
         if (transition != null && transition.IsActive())
             transition.Kill();
@@ -170,7 +182,7 @@ public class CategoryMenu : MonoBehaviour
         }
     }
 
-    private static Ease ToEase(SmoothEase ease)
+    public static Ease ToEase(SmoothEase ease)
     {
         switch (ease)
         {
@@ -184,8 +196,121 @@ public class CategoryMenu : MonoBehaviour
         }
     }
 
+    public void OpenPaletteEditor(PaletteSelectorUI caller, Color initialColor)
+    {
+        EnsurePaletteEditorReferences();
+        if (customPaletteEditorPanel == null) return;
+
+        if (paletteEditorContainer == null)
+        {
+            customPaletteEditorPanel.PrepareForOpen(this, caller, initialColor);
+            return;
+        }
+
+        if (paletteEditorContainer.GetComponent<RectMask2D>() == null)
+            paletteEditorContainer.gameObject.AddComponent<RectMask2D>();
+
+        bool wasActive = paletteEditorContainer.gameObject.activeSelf;
+        float startHeight = wasActive ? paletteEditorContainer.sizeDelta.y : 0f;
+
+        paletteEditorContainer.gameObject.SetActive(true);
+        customPaletteEditorPanel.gameObject.SetActive(true);
+
+        Vector2 targetSize = customPaletteEditorPanel.PrepareForOpen(this, caller, initialColor);
+
+        paletteEditorTransition?.Kill();
+        isPaletteEditorClosing = false;
+        isPaletteEditorOpen = true;
+
+        paletteEditorContainer.sizeDelta = new Vector2(targetSize.x, startHeight);
+        paletteEditorTransition = DOVirtual.Float(startHeight, targetSize.y, openDuration, SetPaletteEditorHeight)
+                                           .SetEase(ToEase(openEase))
+                                           .SetUpdate(true);
+    }
+
+    public void ClosePaletteEditor()
+    {
+        EnsurePaletteEditorReferences();
+        if (customPaletteEditorPanel == null) return;
+
+        customPaletteEditorPanel.FlushPendingSave();
+
+        if (paletteEditorContainer == null || !paletteEditorContainer.gameObject.activeInHierarchy)
+        {
+            ClosePaletteEditorImmediate();
+            customPaletteEditorPanel.NotifyClosed();
+            return;
+        }
+
+        if (isPaletteEditorClosing) return;
+
+        paletteEditorTransition?.Kill();
+        isPaletteEditorClosing = true;
+        isPaletteEditorOpen = false;
+
+        float startHeight = paletteEditorContainer.sizeDelta.y;
+        paletteEditorTransition = DOVirtual.Float(startHeight, 0f, closeDuration, SetPaletteEditorHeight)
+                                           .SetEase(ToEase(closeEase))
+                                           .SetUpdate(true)
+                                           .OnComplete(() =>
+                                           {
+                                               isPaletteEditorClosing = false;
+                                               if (paletteEditorContainer != null)
+                                                   paletteEditorContainer.gameObject.SetActive(false);
+                                               if (customPaletteEditorPanel != null)
+                                                   customPaletteEditorPanel.NotifyClosed();
+                                           });
+    }
+
+    public void SyncPaletteEditorSize()
+    {
+        if (!isPaletteEditorOpen || isPaletteEditorClosing || paletteEditorContainer == null || customPaletteEditorPanel == null)
+            return;
+        if (paletteEditorTransition != null && paletteEditorTransition.IsActive())
+            return;
+
+        paletteEditorContainer.sizeDelta = customPaletteEditorPanel.MeasureSize();
+    }
+
+    private void ClosePaletteEditorImmediate()
+    {
+        paletteEditorTransition?.Kill();
+        isPaletteEditorOpen = false;
+        isPaletteEditorClosing = false;
+
+        if (paletteEditorContainer != null)
+        {
+            Vector2 size = paletteEditorContainer.sizeDelta;
+            size.y = 0f;
+            paletteEditorContainer.sizeDelta = size;
+            paletteEditorContainer.gameObject.SetActive(false);
+        }
+        else if (customPaletteEditorPanel != null)
+        {
+            customPaletteEditorPanel.gameObject.SetActive(false);
+        }
+    }
+
+    private void EnsurePaletteEditorReferences()
+    {
+        if (customPaletteEditorPanel == null && paletteEditorContainer != null)
+            customPaletteEditorPanel = paletteEditorContainer.GetComponentInChildren<CustomPaletteEditorPanel>(true);
+
+        if (customPaletteEditorPanel == null)
+            customPaletteEditorPanel = FindAnyObjectByType<CustomPaletteEditorPanel>(FindObjectsInactive.Include);
+    }
+
+    private void SetPaletteEditorHeight(float height)
+    {
+        if (paletteEditorContainer == null) return;
+        Vector2 size = paletteEditorContainer.sizeDelta;
+        size.y = height;
+        paletteEditorContainer.sizeDelta = size;
+    }
+
     private void OnDestroy()
     {
         transition?.Kill();
+        paletteEditorTransition?.Kill();
     }
 }

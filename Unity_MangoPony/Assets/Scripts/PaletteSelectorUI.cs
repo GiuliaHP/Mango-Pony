@@ -18,6 +18,8 @@ public class PaletteSelectorUI : MonoBehaviour
     private OptionButton activeSwatch;
     private CustomPaletteEditorPanel editorPanel;
 
+    public OptionButton ActiveSwatch => activeSwatch;
+
     private struct DropdownEntry
     {
         public string label;
@@ -84,7 +86,11 @@ public class PaletteSelectorUI : MonoBehaviour
         if (swatch == null || swatch.Kind != OptionButton.OptionKind.Swatch)
             return;
 
+        if (activeSwatch != null && activeSwatch != swatch)
+            activeSwatch.SetSwatchSelected(false);
+
         activeSwatch = swatch;
+        activeSwatch.SetSwatchSelected(true);
     }
 
     public void RefreshDropdownAndGrid()
@@ -167,6 +173,10 @@ public class PaletteSelectorUI : MonoBehaviour
         foreach (Color c in entries[entryIndex].colors)
         {
             Button btn = Instantiate(paletteColorButtonPrefab, colorsGridContainer);
+            btn.gameObject.SetActive(true);
+            if (btn.TryGetComponent<OptionButton>(out var strayOption))
+                Destroy(strayOption);
+
             Image img = FindSwatchGraphic(btn);
             if (img != null) img.color = c;
 
@@ -174,7 +184,7 @@ public class PaletteSelectorUI : MonoBehaviour
             btn.onClick.AddListener(() => ApplyPaletteColor(capturedColor));
         }
     }
-    private static Image FindSwatchGraphic(Button btn)
+    public static Image FindSwatchGraphic(Button btn)
     {
         // 1. Cherche un enfant nommé "Color" ou "Preview"
         foreach (Image candidate in btn.GetComponentsInChildren<Image>(true))
@@ -201,6 +211,11 @@ public class PaletteSelectorUI : MonoBehaviour
         return btn.GetComponent<Image>();
     }
 
+    public void ApplyColorFromEditor(Color color)
+    {
+        ApplyPaletteColor(color);
+    }
+
     private void ApplyPaletteColor(Color color)
     {
         if (activeSwatch == null)
@@ -212,11 +227,20 @@ public class PaletteSelectorUI : MonoBehaviour
 
     private void OnOpenEditorClicked()
     {
+        Color initialColor = activeSwatch != null ? activeSwatch.CurrentColor : Color.white;
+        var menu = GetComponentInParent<CategoryMenu>(true) ?? FindAnyObjectByType<CategoryMenu>(FindObjectsInactive.Include);
+
+        if (menu != null && menu.CustomPaletteEditorPanel != null && menu.CustomPaletteEditorPanel.gameObject.scene.IsValid())
+        {
+            menu.OpenPaletteEditor(this, initialColor);
+            return;
+        }
+
         if (editorPanel == null)
             editorPanel = FindAnyObjectByType<CustomPaletteEditorPanel>(FindObjectsInactive.Include);
 
         if (editorPanel != null)
-            editorPanel.Open(this, activeSwatch != null ? activeSwatch.CurrentColor : Color.white);
+            editorPanel.Open(this, initialColor);
         else
             Debug.LogWarning("[PaletteSelectorUI] Aucun CustomPaletteEditorPanel trouvé dans la scène !");
     }

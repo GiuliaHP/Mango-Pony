@@ -61,21 +61,21 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BodyPatternIntensity: 1
+    - _BodyPatternIntensity: 0
     - _CelSmoothness: 0.05
     - _CelThreshold: 0.45
-    - _CoatNuanceIntensity: 1
-    - _FaceMarkIntensity: 1
-    - _LegMarkIntensity: 1
+    - _CoatNuanceIntensity: 0
+    - _FaceMarkIntensity: 0
+    - _LegMarkIntensity: 0
     - _RimPower: 3.5
     - _UseIndividualLegs: 0
     m_Colors:
-    - _BaseColor: {r: 0.85, g: 0.54999995, b: 0.31999996, a: 1}
-    - _BodyPatternColor: {r: 0.95, g: 0.95, b: 0.95, a: 1}
-    - _CoatNuanceColor: {r: 0.92, g: 0.75, b: 0.54999995, a: 1}
-    - _FaceMarkColor: {r: 0.97999996, g: 0.97999996, b: 0.97999996, a: 1}
-    - _LegMarkColor: {r: 0.97999996, g: 0.97999996, b: 0.97999996, a: 1}
-    - _RimColor: {r: 1, g: 0.95, b: 0.85, a: 0.4}
-    - _ShadeColor: {r: 0.54999995, g: 0.31999996, b: 0.19999996, a: 1}
+    - _BaseColor: {r: 0.76, g: 0.54, b: 0.36, a: 1}
+    - _BodyPatternColor: {r: 0.96, g: 0.94, b: 0.9, a: 1}
+    - _CoatNuanceColor: {r: 0.88, g: 0.78, b: 0.65, a: 1}
+    - _FaceMarkColor: {r: 0.98, g: 0.97, b: 0.95, a: 1}
+    - _LegMarkColor: {r: 0.98, g: 0.97, b: 0.95, a: 1}
+    - _RimColor: {r: 1, g: 0.96, b: 0.88, a: 0.25}
+    - _ShadeColor: {r: 0.68, g: 0.68, b: 0.75, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
