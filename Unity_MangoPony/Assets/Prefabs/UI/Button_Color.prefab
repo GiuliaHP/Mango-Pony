@@ -99,7 +99,7 @@ PrefabInstance:
     - target: {fileID: 6369179866091576933, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+      objectReference: {fileID: -4044155874221637999, guid: cc9da9807160ada489578f8468415927, type: 3}
     - target: {fileID: 6369179866091576933, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_Color.b
       value: 1
@@ -115,6 +115,10 @@ PrefabInstance:
     - target: {fileID: 6369179866091576933, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_RaycastTarget
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6369179866091576933, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
+      propertyPath: m_PixelsPerUnitMultiplier
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8035233834191105771, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_Name

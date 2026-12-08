@@ -17,6 +17,15 @@ public class PaletteSelectorUI : MonoBehaviour
 
     private OptionButton activeSwatch;
     private CustomPaletteEditorPanel editorPanel;
+    private readonly List<PaletteColorEntry> spawnedPaletteButtons = new List<PaletteColorEntry>();
+    private int activePaletteColorIndex = -1;
+
+    private struct PaletteColorEntry
+    {
+        public Color color;
+        public int index;
+        public Image outline;
+    }
 
     public OptionButton ActiveSwatch => activeSwatch;
 
@@ -50,8 +59,7 @@ public class PaletteSelectorUI : MonoBehaviour
         if (ColorPaletteSaveManager.Instance != null)
             ColorPaletteSaveManager.Instance.OnPalettesChanged += RefreshDropdownAndGrid;
 
-        SelectFirstSwatch();
-        RefreshDropdownAndGrid();
+        SelectDefaultColors();
     }
 
     private void OnDisable()
@@ -81,6 +89,12 @@ public class PaletteSelectorUI : MonoBehaviour
         }
     }
 
+    public void SelectDefaultColors()
+    {
+        SelectFirstSwatch();
+        RefreshDropdownAndGrid();
+    }
+
     public void SelectSwatch(OptionButton swatch)
     {
         if (swatch == null || swatch.Kind != OptionButton.OptionKind.Swatch)
@@ -91,6 +105,17 @@ public class PaletteSelectorUI : MonoBehaviour
 
         activeSwatch = swatch;
         activeSwatch.SetSwatchSelected(true);
+        activePaletteColorIndex = FindClosestPaletteColor(activeSwatch.CurrentColor);
+        RefreshPaletteOutlines();
+    }
+
+    public void RefreshPaletteSelectionForSwatch(OptionButton swatch)
+    {
+        if (swatch == null || activeSwatch != swatch)
+            return;
+
+        activePaletteColorIndex = FindClosestPaletteColor(swatch.CurrentColor);
+        RefreshPaletteOutlines();
     }
 
     public void RefreshDropdownAndGrid()
@@ -165,24 +190,100 @@ public class PaletteSelectorUI : MonoBehaviour
     {
         if (colorsGridContainer == null || paletteColorButtonPrefab == null) return;
 
+        spawnedPaletteButtons.Clear();
         for (int i = colorsGridContainer.childCount - 1; i >= 0; i--)
             Destroy(colorsGridContainer.GetChild(i).gameObject);
 
-        if (entryIndex < 0 || entryIndex >= entries.Count) return;
-
-        foreach (Color c in entries[entryIndex].colors)
+        if (entryIndex < 0 || entryIndex >= entries.Count)
         {
+            activePaletteColorIndex = -1;
+            return;
+        }
+
+        List<Color> colors = entries[entryIndex].colors;
+        for (int i = 0; i < colors.Count; i++)
+        {
+            Color c = colors[i];
             Button btn = Instantiate(paletteColorButtonPrefab, colorsGridContainer);
             btn.gameObject.SetActive(true);
+            btn.transition = Selectable.Transition.None;
+            var buttonAnimator = btn.GetComponent<ButtonAnimator>();
+            if (buttonAnimator != null)
+                buttonAnimator.SetColorAnimationTarget(btn.targetGraphic);
+
             if (btn.TryGetComponent<OptionButton>(out var strayOption))
                 Destroy(strayOption);
 
             Image img = FindSwatchGraphic(btn);
             if (img != null) img.color = c;
 
+            Image outline = FindOutlineGraphic(btn);
+            spawnedPaletteButtons.Add(new PaletteColorEntry
+            {
+                color = c,
+                index = i,
+                outline = outline,
+            });
+            if (outline != null)
+            {
+                outline.color = Color.white;
+                outline.enabled = false;
+            }
+
             Color capturedColor = c;
-            btn.onClick.AddListener(() => ApplyPaletteColor(capturedColor));
+            int capturedIndex = i;
+            btn.onClick.AddListener(() => ApplyPaletteColor(capturedColor, capturedIndex));
         }
+
+        activePaletteColorIndex = activeSwatch != null
+            ? FindClosestPaletteColor(activeSwatch.CurrentColor)
+            : -1;
+        RefreshPaletteOutlines();
+    }
+
+    private static Image FindOutlineGraphic(Button btn)
+    {
+        foreach (Image candidate in btn.GetComponentsInChildren<Image>(true))
+        {
+            if (candidate.gameObject.name.Equals("Outline", System.StringComparison.OrdinalIgnoreCase))
+                return candidate;
+        }
+        return null;
+    }
+
+    private void RefreshPaletteOutlines()
+    {
+        foreach (var entry in spawnedPaletteButtons)
+        {
+            if (entry.outline == null) continue;
+            entry.outline.color = Color.white;
+            entry.outline.enabled = entry.index == activePaletteColorIndex;
+        }
+    }
+
+    private int FindClosestPaletteColor(Color color)
+    {
+        int closestIndex = -1;
+        float closestDistance = float.PositiveInfinity;
+
+        foreach (var entry in spawnedPaletteButtons)
+        {
+            float redDifference = entry.color.r - color.r;
+            float greenDifference = entry.color.g - color.g;
+            float blueDifference = entry.color.b - color.b;
+            float alphaDifference = entry.color.a - color.a;
+            float distance = redDifference * redDifference +
+                             greenDifference * greenDifference +
+                             blueDifference * blueDifference +
+                             alphaDifference * alphaDifference;
+
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closestIndex = entry.index;
+            }
+        }
+        return closestIndex;
     }
     public static Image FindSwatchGraphic(Button btn)
     {
@@ -216,13 +317,22 @@ public class PaletteSelectorUI : MonoBehaviour
         ApplyPaletteColor(color);
     }
 
-    private void ApplyPaletteColor(Color color)
+    private void ApplyPaletteColor(Color color, int selectedIndex = -1)
     {
         if (activeSwatch == null)
             SelectFirstSwatch();
 
+        activePaletteColorIndex = selectedIndex >= 0
+            ? selectedIndex
+            : FindClosestPaletteColor(color);
+
         if (activeSwatch != null)
+        {
             activeSwatch.ApplyColor(color);
+            activeSwatch.SetSwatchSelected(true);
+        }
+
+        RefreshPaletteOutlines();
     }
 
     private void OnOpenEditorClicked()

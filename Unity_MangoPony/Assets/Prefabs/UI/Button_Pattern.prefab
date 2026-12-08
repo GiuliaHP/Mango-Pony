@@ -106,35 +106,26 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8035233834191105771, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_Name
-      value: Button_Preview_Pattern
+      value: Button_Pattern
       objectReference: {fileID: 0}
     - target: {fileID: 8159281839226514549, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
       propertyPath: m_TargetGraphic
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 2878846112233031112}
     m_RemovedComponents:
     - {fileID: 4791217381852080408, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 8035233834191105771, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
-      insertIndex: 3
-      addedObject: {fileID: 3931893480012126588}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
---- !u!1 &3794964503190982027 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8035233834191105771, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
+--- !u!114 &2878846112233031112 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8996848225305061032, guid: c55785d24c99b5041b4c1d7e2b6a914a, type: 3}
   m_PrefabInstance: {fileID: 6568656747358282592}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &3931893480012126588
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3794964503190982027}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ac4f20e4504aed648ac46ce06370eca0, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PatternPreviewButton
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image

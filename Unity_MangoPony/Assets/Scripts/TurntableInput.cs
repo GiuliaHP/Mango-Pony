@@ -48,6 +48,8 @@ public class TurntableInput : MonoBehaviour
 
     private void OnEnable()
     {
+        idleTime = 0f;
+
         if (cameraRig != null)
             cameraRig.PresetChanged += OnPresetChanged;
     }

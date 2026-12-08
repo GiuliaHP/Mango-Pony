@@ -147,7 +147,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4422183885893521280}
   - component: {fileID: 5597460904523045158}
-  - component: {fileID: 5877661828532008951}
   - component: {fileID: 193638257869000694}
   m_Layer: 5
   m_Name: Juicy
@@ -183,19 +182,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6991232578579097429}
   m_CullTransparentMesh: 1
---- !u!114 &5877661828532008951
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6991232578579097429}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6c1338fff13d79c41a949d5c833ea65a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::JuicyButton
-  profile: {fileID: 11400000, guid: 08d9e5aa66c528c40b5ddc09ee1e5107, type: 2}
 --- !u!114 &193638257869000694
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216,7 +202,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 2131218771, guid: ca8c10516e3f6df40a37478fd6d70fa0, type: 3}
+  m_Sprite: {fileID: -984988351, guid: ca8c10516e3f6df40a37478fd6d70fa0, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -286,8 +272,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e317f42f857ed2243abfeecc7ae40596, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CategoryTabButton
-  categoryIndex: 0
-  disableInteractableWhenActive: 0
+  index: 0
+  disableWhenActive: 0
 --- !u!114 &4632848671484212514
 MonoBehaviour:
   m_ObjectHideFlags: 0

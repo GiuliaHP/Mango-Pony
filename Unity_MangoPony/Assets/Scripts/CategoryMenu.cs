@@ -165,6 +165,12 @@ public class CategoryMenu : MonoBehaviour
                 LayoutRebuilder.ForceRebuildLayoutImmediate(panelRect);
                 scrollRect.verticalNormalizedPosition = 1f;
             }
+
+            if (isActive)
+            {
+                foreach (var selector in panels[i].GetComponentsInChildren<PaletteSelectorUI>(true))
+                    selector.SelectDefaultColors();
+            }
         }
     }
 

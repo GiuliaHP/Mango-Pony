@@ -42,6 +42,17 @@ public class ButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         canvasGroup = GetComponent<CanvasGroup>();
     }
 
+    public void SetColorAnimationTarget(Graphic target)
+    {
+        colorTween?.Kill();
+        colorTarget = target;
+        colorGraphic = target != null
+            ? target
+            : selectable != null && selectable.targetGraphic != null
+                ? selectable.targetGraphic
+                : GetComponent<Graphic>();
+    }
+
     private void CacheBaseTransform()
     {
         if (!hasBaseTransform && rectTransform != null)

@@ -38,6 +38,8 @@ public class OptionButton : MonoBehaviour
     private PonyCustomizer customizer;
     private CameraRig cameraRig;
     private LegSelector legSelector;
+    private Image outlineImage;
+    private bool isSwatchSelected;
 
     public OptionKind Kind => kind;
     public Color CurrentColor => currentColor;
@@ -55,6 +57,8 @@ public class OptionButton : MonoBehaviour
         if (kind == OptionKind.Swatch)
         {
             ResolveSwatchImage();
+            ResolveOutlineImage();
+            SetSwatchSelected(false);
             currentColor = defaultColor;
             RefreshSwatch();
         }
@@ -69,24 +73,31 @@ public class OptionButton : MonoBehaviour
 
     private void Start()
     {
-        if (kind == OptionKind.Swatch)
-        {
-            if (customizer != null)
-            {
-                PonyCustomizer.Zone targetZone = (isLegs && legSelector != null)
-                    ? legSelector.GetActiveZones()[0]
-                    : zone;
-                if (customizer.TryGetColor(targetZone, colorProperty, out Color existing))
-                {
-                    currentColor = existing;
-                    RefreshSwatch();
-                    return;
-                }
-            }
+        if (kind != OptionKind.Swatch) return;
 
-            RefreshSwatch();
-            ApplyColorToPony();
+        button.transition = Selectable.Transition.None;
+        var buttonAnimator = GetComponent<ButtonAnimator>();
+        if (buttonAnimator != null)
+            buttonAnimator.SetColorAnimationTarget(button.targetGraphic);
+        SetSwatchSelected(isSwatchSelected);
+
+        if (customizer != null)
+        {
+            PonyCustomizer.Zone targetZone = (isLegs && legSelector != null)
+                ? legSelector.GetActiveZones()[0]
+                : zone;
+            if (customizer.TryGetColor(targetZone, colorProperty, out Color existing))
+            {
+                currentColor = existing;
+                RefreshSwatch();
+                paletteSelector?.RefreshPaletteSelectionForSwatch(this);
+                return;
+            }
         }
+
+        RefreshSwatch();
+        ApplyColorToPony();
+        paletteSelector?.RefreshPaletteSelectionForSwatch(this);
     }
 
     private void ResolveSwatchImage()
@@ -116,6 +127,20 @@ public class OptionButton : MonoBehaviour
         }
 
         swatchImage = GetComponent<Image>();
+    }
+
+    private void ResolveOutlineImage()
+    {
+        if (outlineImage != null) return;
+
+        foreach (Image img in GetComponentsInChildren<Image>(true))
+        {
+            if (img.gameObject.name.Equals("Outline", System.StringComparison.OrdinalIgnoreCase))
+            {
+                outlineImage = img;
+                return;
+            }
+        }
     }
 
     private void OnEnable()
@@ -205,6 +230,15 @@ public class OptionButton : MonoBehaviour
 
     public void SetSwatchSelected(bool selected)
     {
+        isSwatchSelected = selected;
+        ResolveOutlineImage();
+        if (outlineImage != null)
+        {
+            outlineImage.color = Color.white;
+            outlineImage.enabled = selected;
+            return;
+        }
+
         if (backgroundImage == null)
             backgroundImage = GetComponent<Image>();
         if (backgroundImage == null) return;

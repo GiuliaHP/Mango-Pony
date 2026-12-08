@@ -110,23 +110,45 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Panel_Splited_Bottom
+      name: Panel_Splited_Top
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 223
-        height: 24
+        y: 126
+        width: 130
+        height: 4
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 12, y: 12, z: 12, w: 0}
+      border: {x: 4, y: 0, z: 4, w: 4}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 3cd73ff4e63b4ac47bd830899032e496
-      internalID: 2131218771
+      spriteID: 3d2d2fa0e6b4d664a8f414fb5bf11733
+      internalID: 175233292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_Splited_Bottom
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 130
+        height: 4
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 4, y: 4, z: 4, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 75a55aeac7291944a8c57f40ceca8a0b
+      internalID: -984988351
       vertices: []
       indices: 
       edges: []
@@ -137,17 +159,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 24
-        height: 224
+        width: 4
+        height: 130
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 12, y: 12, z: 0, w: 12}
+      border: {x: 4, y: 4, z: 0, w: 4}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 65226a62f2f46f944bcc43ea3b696c4e
+      spriteID: aa824d0bd02bdf94896f3ae8f18d5291
       internalID: -973775418
       vertices: []
       indices: 
@@ -157,42 +179,20 @@ TextureImporter:
       name: Panel_Splited_Right
       rect:
         serializedVersion: 2
-        x: 199
+        x: 126
         y: 0
-        width: 24
-        height: 224
+        width: 4
+        height: 130
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 12, z: 12, w: 12}
+      border: {x: 0, y: 4, z: 4, w: 4}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 44804d277ba3a8445988a37dd3733e10
+      spriteID: 9046d17b73e464f44a062cd81e280d8a
       internalID: -884981897
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Panel_Splited_Top
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 200
-        width: 223
-        height: 24
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 12, y: 0, z: 12, w: 12}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 9fa78f7b49c151048a747bd8d5ad6090
-      internalID: 175233292
       vertices: []
       indices: 
       edges: []
@@ -214,7 +214,7 @@ TextureImporter:
       Panel_Splited_1: -1296329737
       Panel_Splited_2: 801051433
       Panel_Splited_3: 1639583174
-      Panel_Splited_Bottom: 2131218771
+      Panel_Splited_Bottom: -984988351
       Panel_Splited_Left: -973775418
       Panel_Splited_Right: -884981897
       Panel_Splited_Top: 175233292

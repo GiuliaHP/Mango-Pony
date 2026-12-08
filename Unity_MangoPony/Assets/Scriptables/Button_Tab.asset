@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc27c33659d38af49ab393c9e6cc6457, type: 3}
   m_Name: Button_Tab
   m_EditorClassIdentifier: Assembly-CSharp::JuicyButtonProfile
-  useScaleAnimation: 1
-  hoverScale: {x: 1.06, y: 1.06, z: 1.06}
-  hoverSizeOffset: {x: 0, y: 10}
+  useScale: 0
+  hoverScale: {x: 1, y: 1.06, z: 1}
+  hoverSize: {x: 0, y: 10}
   hoverDuration: 0.2
   hoverEase: 6
-  punchScale: {x: -0.08, y: -0.08, z: 0}
-  punchSize: {x: 0, y: 0}
+  punchScale: {x: 0, y: -0.08, z: 0}
+  punchSize: {x: 0, y: -5}
   punchDuration: 0.25
   punchVibrato: 2
   punchElasticity: 0.5
@@ -28,4 +28,4 @@ MonoBehaviour:
   disabledColor: {r: 0.6, g: 0.6, b: 0.6, a: 0.5}
   disabledAlpha: 0.5
   disabledScale: 0.95
-  disabledSizeOffset: {x: 0, y: -10}
+  disabledSize: {x: 0, y: -10}

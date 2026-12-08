@@ -32,6 +32,7 @@ public class CustomPaletteEditorPanel : MonoBehaviour
     private bool hasPendingSave;
     private RectTransform selfRect;
     private readonly List<Image> slotPreviewImages = new List<Image>();
+    private readonly List<Image> slotOutlineImages = new List<Image>();
     private readonly List<Image> slotBackgroundImages = new List<Image>();
     private readonly List<Color> slotDefaultBackgroundColors = new List<Color>();
 
@@ -302,6 +303,7 @@ public class CustomPaletteEditorPanel : MonoBehaviour
         if (paletteColorsGrid == null || colorSlotButtonPrefab == null) return;
 
         slotPreviewImages.Clear();
+        slotOutlineImages.Clear();
         slotBackgroundImages.Clear();
         slotDefaultBackgroundColors.Clear();
 
@@ -318,12 +320,25 @@ public class CustomPaletteEditorPanel : MonoBehaviour
             Color col = colors[i];
             Button slotBtn = Instantiate(colorSlotButtonPrefab, paletteColorsGrid);
             slotBtn.gameObject.SetActive(true);
+            slotBtn.transition = Selectable.Transition.None;
+            var buttonAnimator = slotBtn.GetComponent<ButtonAnimator>();
+            if (buttonAnimator != null)
+                buttonAnimator.SetColorAnimationTarget(slotBtn.targetGraphic);
+
             if (slotBtn.TryGetComponent<OptionButton>(out var strayOption))
                 Destroy(strayOption);
 
             Image previewImg = PaletteSelectorUI.FindSwatchGraphic(slotBtn);
             if (previewImg != null) previewImg.color = col;
             slotPreviewImages.Add(previewImg);
+
+            Image outlineImg = FindOutlineGraphic(slotBtn);
+            if (outlineImg != null)
+            {
+                outlineImg.color = Color.white;
+                outlineImg.enabled = false;
+            }
+            slotOutlineImages.Add(outlineImg);
 
             Image bgImg = slotBtn.GetComponent<Image>();
             slotBackgroundImages.Add(bgImg);
@@ -351,10 +366,28 @@ public class CustomPaletteEditorPanel : MonoBehaviour
             ownerMenu.SyncPaletteEditorSize();
     }
 
+    private static Image FindOutlineGraphic(Button button)
+    {
+        foreach (Image candidate in button.GetComponentsInChildren<Image>(true))
+        {
+            if (candidate.gameObject.name.Equals("Outline", System.StringComparison.OrdinalIgnoreCase))
+                return candidate;
+        }
+        return null;
+    }
+
     private void RefreshSlotHighlights()
     {
-        for (int i = 0; i < slotBackgroundImages.Count; i++)
+        for (int i = 0; i < slotOutlineImages.Count; i++)
         {
+            Image outline = slotOutlineImages[i];
+            if (outline != null)
+            {
+                outline.color = Color.white;
+                outline.enabled = i == selectedColorIndex;
+                continue;
+            }
+
             Image bg = slotBackgroundImages[i];
             if (bg == null) continue;
 
